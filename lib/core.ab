@@ -1,0 +1,221 @@
+; ============================================================================
+; core.ab — hand written part of the ABYSS standard library
+; ABI:  args r0..r3   result r0   clobber r0-r5   preserve r6-r15
+; ============================================================================
+
+; ---------------------------------------------------------------- output
+.func putc                 ; r0 = char, writes one byte
+    st8 [$__core_ch], r0
+    mov r1, #1
+    mov r2, $__core_ch
+    mov r3, #1
+    sys 1
+    ret
+
+.func newline
+    mov r0, #10
+    call putc
+    ret
+
+; print(r0 = NUL terminated string) -> length
+.func print
+    push r0
+    strlen
+    mov  r3, r0
+    pop  r2
+    mov  r1, #1
+    sys  1
+    ret
+
+; println(r0 = string)
+.func println
+    call print
+    push r0
+    mov  r2, $__core_nl
+    mov  r1, #1
+    mov  r3, #1
+    sys  1
+    pop  r0
+    ret
+
+; print_int(r0 = signed integer)
+.func print_int
+    push r6
+    push r0
+    mov  r1, #32
+    alloc r1
+    mov  r6, r1
+    pop  r0
+    mov  r1, r6
+    mov  r2, #10
+    itoa r0, r1, r2
+    mov  r3, r0
+    mov  r2, r6
+    mov  r1, #1
+    sys  1
+    pop  r6
+    ret
+
+; print_hex(r0 = value, lowercase, no prefix)
+.func print_hex
+    push r6
+    push r0
+    mov  r1, #32
+    alloc r1
+    mov  r6, r1
+    pop  r0
+    mov  r1, r6
+    mov  r2, #16
+    itoa r0, r1, r2
+    mov  r3, r0
+    mov  r2, r6
+    mov  r1, #1
+    sys  1
+    pop  r6
+    ret
+
+; ---------------------------------------------------------------- numbers
+.func min3                  ; r0,r1,r2 -> r0
+    min r0, r1
+    min r0, r2
+    ret
+
+.func max3
+    max r0, r1
+    max r0, r2
+    ret
+
+.func clamp                ; r0 = value, r1 = lo, r2 = hi
+    max r0, r1
+    min r0, r2
+    ret
+
+.func is_prime             ; r0 = n -> r0 = 1/0
+    cmp r0, #2
+    jl  __ip_no
+    mov r1, #2
+__ip_loop:
+    mul r2, r1, r1
+    cmp r2, r0
+    jg  __ip_yes
+    mov r2, r0
+    mod r2, r1
+    cmp r2, #0
+    je  __ip_no
+    inc r1
+    jmp __ip_loop
+__ip_yes:
+    mov r0, #1
+    ret
+__ip_no:
+    mov r0, #0
+    ret
+
+.func ipow                 ; r0 = base, r1 = exp
+    mov r2, #1
+__pw_l:
+    cmp r1, #0
+    jle __pw_d
+    mul r2, r0
+    dec r1
+    jmp __pw_l
+__pw_d:
+    mov r0, r2
+    ret
+
+; ---------------------------------------------------------------- memory
+.func zero                 ; r0 = ptr, r1 = len
+    mov r2, r0
+    mov r0, r1
+    mov r1, #0
+    memset r2, r1, r0
+    ret
+
+.func mem_copy             ; r0 = dst, r1 = src, r2 = len
+    memcpy r0, r1, r2
+    ret
+
+.func mem_equal            ; r0 = a, r1 = b, r2 = len -> 1/0
+    memcmp r0, r1, r2
+    cmp r0, #0
+    sete r0
+    ret
+
+; swap two 8-byte words at r0 and r1
+.func swap64
+    ld  r2, [r0]
+    ld  r3, [r1]
+    st  [r0], r3
+    st  [r1], r2
+    ret
+
+; ---------------------------------------------------------------- arrays
+; insertion sort of r1 signed 64-bit words starting at r0
+.func sort_i64
+    mov r5, #1
+__si_out:
+    cmp r5, r1
+    jge __si_end
+    mov r3, r5
+    mul r3, #8
+    add r3, r0, r3        ; &a[i]
+    ld  r4, [r3]
+__si_in:
+    cmp r3, r0
+    jle __si_place
+    ld  r2, [r3 - 8]
+    cmp r2, r4
+    jle __si_place
+    st  [r3], r2
+    sub r3, #8
+    jmp __si_in
+__si_place:
+    st  [r3], r4
+    inc r5
+    jmp __si_out
+__si_end:
+    ret
+
+.func array_sum            ; r0 = ptr, r1 = count -> sum
+    mov r2, #0
+    mov r3, #0
+__as_l:
+    cmp r3, r1
+    jge __as_d
+    ld  r4, [r0]
+    add r2, r4
+    add r0, #8
+    inc r3
+    jmp __as_l
+__as_d:
+    mov r0, r2
+    ret
+
+; ---------------------------------------------------------------- misc
+.func strlen_local          ; r0 = string -> length  (no VM helper use)
+    mov r1, #0
+__sl_l:
+    ld8 r2, [r0 + r1]
+    cmp r2, #0
+    je  __sl_d
+    inc r1
+    jmp __sl_l
+__sl_d:
+    mov r0, r1
+    ret
+
+.func rand_seed            ; r0 = seed
+    seed r0
+    ret
+
+.func rand_range           ; r0 = limit -> [0, limit)
+    mov r1, r0
+    rand r0, r1
+    ret
+
+.func exit                 ; r0 = status
+    mov r1, r0
+    sys  0
+
+.data __core_nl "\n"
+.byte __core_ch 0

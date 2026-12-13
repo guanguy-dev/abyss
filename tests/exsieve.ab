@@ -1,0 +1,60 @@
+; sieve.ab — Eratosthenes, 200 cells, prints the primes
+.data n "primes below 200:\n"
+
+.func main
+    mov r0, $n
+    call print
+
+    mov r0, #200
+    alloc r0
+    mov r6, r0                  ; sieve array
+    mov r0, r6
+    mov r1, #1
+    mov r2, #200
+    memset r0, r1, r2           ; all marked prime
+
+    mov r8, #2                  ; p
+outer:
+    mul r1, r8, r8
+    cmp r1, #200
+    jg  dump
+    ld8 r2, [r6 + r8]
+    cmp r2, #0
+    je  next_p
+    mul r3, r8, r8              ; m = p*p
+mark:
+    cmp r3, #200
+    jge next_p
+    add r4, r6, r3
+    st8 [r4], r15               ; r15 is 0 here: clear the cell
+    add r3, r8
+    jmp mark
+next_p:
+    inc r8
+    jmp outer
+
+dump:
+    mov r8, #2
+    mov r9, #0
+dloop:
+    cmp r8, #200
+    jge done
+    ld8 r2, [r6 + r8]
+    cmp r2, #0
+    je  dnext
+    mov r0, r8
+    call print_int
+    mov r0, #32
+    call putc
+    inc r9
+    cmp r9, #10
+    jl  dnext
+    call newline
+    mov r9, #0
+dnext:
+    inc r8
+    jmp dloop
+done:
+    call newline
+    mov r1, #0
+    sys 0

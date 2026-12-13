@@ -1,0 +1,47 @@
+; sort.ab — sort an array of signed words, then print it
+.data head "before: "
+.data head2 "sorted: "
+.data nl "\n"
+
+.func show                     ; r0 = array ptr, r1 = count
+    mov r6, r0
+    mov r7, r1
+    mov r8, #0
+show_l:
+    cmp r8, r7
+    jge show_d
+    mov r0, r8
+    mul r0, #8
+    add r0, r6, r0
+    ld  r0, [r0]
+    call print_int
+    mov r0, #32
+    call putc
+    inc r8
+    jmp show_l
+show_d:
+    call newline
+    ret
+
+.func main
+    mov r0, $head
+    call print
+    mov r0, $arr
+    mov r1, #10
+    call show
+
+    mov r0, $arr
+    mov r1, #10
+    call sort_i64
+
+    mov r0, $head2
+    call print
+    mov r0, $arr
+    mov r1, #10
+    call show
+
+    mov r1, #0
+    sys 0
+
+.align 8
+.quad arr 42, -7, 981, 0, 55, -300, 12, 7, 1000, -1

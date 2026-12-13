@@ -1,0 +1,10 @@
+; hello.ab — the smallest useful program
+.data msg "hello, abyss\n"
+
+.func main
+    mov  r1, #1            ; fd 1 = stdout
+    mov  r2, $msg          ; buffer address
+    mov  r3, #13           ; byte count
+    sys  1                 ; SYS_WRITE
+    mov  r1, #0
+    sys  0                 ; SYS_EXIT

@@ -1,0 +1,47 @@
+; strings.ab — heap, string ops, number formatting
+.data hi    "abyss says: "
+.data sep   " | "
+.data tail  " done\n"
+
+.func main
+    ; buffer = alloc(128)
+    mov   r0, #128
+    alloc r0
+    mov   r6, r0              ; keep buffer
+    mov   r0, $hi
+    mov   r1, r6
+    strcpy
+    mov   r0, r6
+    strlen
+    mov   r7, r0              ; current length
+
+    ; append integer 123456 in base 16
+    mov   r0, #123456
+    add   r1, r6, r7          ; r1 = buf + len
+    mov   r2, #16
+    itoa
+
+    ; append " | " then decimal 42
+    add   r0, r6, r7
+    mov   r1, $sep
+    strcat
+    mov   r0, r6
+    strlen
+    mov   r7, r0
+    mov   r0, #42
+    add   r1, r6, r7
+    mov   r2, #10
+    itoa
+
+    add   r0, r6, r7
+    mov   r1, $tail
+    strcat
+
+    mov   r1, #1
+    mov   r2, r6
+    mov   r0, r6
+    strlen
+    mov   r3, r0
+    sys   1
+    mov   r1, #0
+    sys   0

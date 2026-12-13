@@ -1,0 +1,26 @@
+.func main
+    mov r0, $msg
+    call print
+
+    mov r0, #-1234
+    call print_int
+    call newline
+
+    mov r0, #255
+    call print_hex
+    call newline
+
+    mov r0, #97
+    call is_prime
+    call print_int
+    call newline
+
+    mov r0, #97
+    mov r1, #2
+    call ipow
+    call print_int
+    call newline
+
+    mov r1, #0
+    sys 0
+.data msg "core ok: "

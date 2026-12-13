@@ -1,0 +1,62 @@
+; lib_tour.ab — a walk through the generated library
+.data s1 "abyss"
+.data l1 "fnv1a32('abyss')  = "
+.data l2 "crc8_tab_3('abyss')= "
+.data l3 "isqrt_u32_1(1000)  = "
+.data l4 "gcd_u32_5(1071,462)= "
+.data l5 "clampk_i32_100(-5000)="
+.data l6 "mix_u64_k777(1,2)  = "
+.data nl "\n"
+
+.func label                       ; r0 = string, prints it
+    call print
+    ret
+
+.func main
+    mov  r0, $l1
+    call print
+    mov  r0, $s1
+    call fnv1a32_k7
+    call print_int
+    call newline
+
+    mov  r0, $l2
+    call print
+    mov  r0, $s1
+    call crc8_tab_3
+    call print_int
+    call newline
+
+    mov  r0, $l3
+    call print
+    mov  r0, #1000
+    call isqrt_u32_1
+    call print_int
+    call newline
+
+    mov  r0, $l4
+    call print
+    mov  r0, #1071
+    mov  r1, #462
+    call gcd_u32_5
+    call print_int
+    call newline
+
+    mov  r0, $l5
+    call print
+    mov  r0, #-5000
+    call clampk_i32_100
+    call print_int
+    call newline
+
+    mov  r0, $l6
+    call print
+    mov  r0, #1
+    mov  r1, #2
+    call mix_u64_k777
+    mov  r1, r0
+    sys  10
+    call newline
+
+    mov  r1, #0
+    sys  0

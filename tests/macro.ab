@@ -1,0 +1,22 @@
+.macro PUSH2 x y
+    push %1
+    push %2
+.endmacro
+
+.macro LOOPN n
+    mov r7, %1
+%%top:
+    sub r7, #1
+    cmp r7, #0
+    jg  %%top
+.endmacro
+
+.func main
+    PUSH2 r1 r2
+    pop  r1
+    pop  r2
+    LOOPN 5
+    mov  r1, r7
+    sys  9
+    mov  r1, #0
+    sys  0

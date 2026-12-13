@@ -1,0 +1,31 @@
+; fib.ab — recursion, explicit stack frames via PICK
+.func fib
+    cmp   r0, #2
+    jl    fib_base
+    push  r0
+    sub   r0, #1
+    call  fib
+    push  r0
+    pick  r1, 1
+    sub   r1, #2
+    mov   r0, r1
+    call  fib
+    pop   r1
+    add   r0, r1
+    pop   r2
+    ret
+fib_base:
+    ret
+
+.func main
+    mov   r0, #24
+    call  fib
+    mov   r1, r0
+    sys   9              ; print decimal
+    mov   r1, #10
+    mov   r2, $nl
+    mov   r3, #1
+    sys   1
+    mov   r1, #0
+    sys   0
+.data nl "\n"

@@ -1,0 +1,79 @@
+; machine.ab — the layer below the instruction set
+;
+;   ./abyss run examples/machine.ab -l build/libabyss.abi
+;
+; Reads the machine description, measures a loop with the deterministic cycle
+; counter, installs a trap vector and calls a syscall through svc instead of
+; sys. Everything here is a real instruction, not a runtime call.
+.func main
+    mov  r0, $title
+    call print
+
+    mov  r0, #1
+    cpuid r0, 1
+    call print_int
+    mov  r0, $s1
+    call print
+
+    mov  r0, #2
+    cpuid r0, 2
+    call print_int
+    mov  r0, $s2
+    call print
+
+    mov  r0, #3
+    cpuid r0, 3
+    call print_int
+    call newline
+
+    mov  r0, #5
+    cpuid r0, 5
+    mov  r0, r0
+    call print_int
+    mov  r0, $s3
+    call print
+
+    ; how many instructions does a 1000 iteration loop take?
+    rdtsc r6
+    mov   r0, #1000
+loop:
+    dec   r0
+    jnz   loop
+    rdtsc r7
+    sub   r7, r6
+    mov   r0, r7
+    call  print_int
+    call  newline
+
+    ; trap vector 1 prints a marker
+    mov  r0, #1
+    mov  r1, #trap1
+    isr  r0, r1
+    mov  r0, #1
+    int  r0
+    call newline
+
+    ; the same writei, through the raw syscall path
+    mov  r0, #9
+    mov  r1, #255
+    svc
+    call newline
+
+    mov  r0, #0
+    mwr  r0, 3               ; flags = 0 through a machine register
+    mrd  r0, 3
+    call print_int
+    call newline
+
+    mov  r1, #0
+    sys  0
+
+trap1:
+    mov  r0, #46             ; '.'
+    call putc
+    iret
+
+.data title "abyss machine layer\n  opcodes   "
+.data s1    "\n  registers "
+.data s2    "\n  page size "
+.data s3    "\n  features  "

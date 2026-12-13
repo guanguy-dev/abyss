@@ -1,0 +1,102 @@
+; machine layer: cpuid, mrd/mwr, rdtsc, brk, prot, isr/int/iret, svc
+.func main
+    ; how many opcodes does this machine report?
+    mov   r0, #1
+    cpuid r0, 1
+    call  print_int
+    call  newline
+
+    mov   r0, #3
+    cpuid r0, 3
+    call  print_int
+    call  newline
+
+    mov   r0, #2
+    cpuid r0, 2
+    call  print_int
+    call  newline
+
+    ; flags are a machine register now: write 5, read it back
+    mov   r0, #0
+    mwr   r0, 3
+    mov   r0, #5
+    mwr   r0, 3
+    mrd   r0, 3
+    call  print_int
+    call  newline
+
+    ; the cycle counter is monotone
+    rdtsc r0
+    rdtsc r1
+    sub   r1, r0
+    cmp   r1, #0
+    mov   r0, #0
+    mov   r2, #1
+    cmovg r0, r2
+    call  print_int
+    call  newline
+
+    ; brk: query the ceiling, lower it by 4 KiB, the delta must be zero
+    mov   r0, #0
+    brk   r0                 ; r0 = ceiling
+    mov   r5, r0
+    mov   r1, r0
+    sub   r1, #4096
+    brk   r1                 ; r1 = previous ceiling
+    sub   r1, r5
+    mov   r0, r1
+    call  print_int
+    call  newline
+
+    ; a page that is readable but not writable
+    mov   r0, $buf
+    mov   r1, #4096
+    prot  r0, r1, 1
+    mov   r0, $buf
+    ld    r1, [r0]
+    mov   r0, r1
+    call  print_int
+    call  newline
+
+    ; put the write bit back with mprotect, then store
+    mov   r0, $buf
+    mov   r1, #4096
+    mov   r2, #3
+    sys   17
+    mov   r0, $buf
+    mov   r1, #42
+    st    [r0], r1
+    ld    r2, [r0]
+    mov   r0, r2
+    call  print_int
+    call  newline
+
+    ; a vector with a handler: raise it, the handler prints, iret comes back
+    mov   r0, #3
+    mov   r1, #on_int
+    isr   r0, r1
+    mov   r0, #3
+    int   r0
+    call  newline
+
+    ; raw syscall: writei through svc instead of sys
+    mov   r0, #9
+    mov   r1, #123
+    svc
+    call  newline
+
+    ; feature bits: all six machine layer features
+    mov   r0, #5
+    cpuid r0, 5
+    call  print_int
+    call  newline
+
+    mov   r1, #0
+    sys   0
+
+on_int:
+    mov   r0, #7
+    call  print_int
+    iret
+
+.space buf 4096

@@ -1,0 +1,81 @@
+; mandel.ab — the Mandelbrot set, ASCII, doubles in raw registers
+.quad f_inv20 0x3FA999999999999A
+.quad f_inv10 0x3FB999999999999A
+.quad f_half 0x3FE0000000000000
+.quad f_two 0x4000000000000000
+.quad f_four 0x4010000000000000
+.data title   "mandelbrot / abyss vm\n\n"
+
+.func main
+    mov r0, $title
+    call print
+
+    mov r10, #-12                ; y index
+ymain:
+    mov r11, #-39                ; x index
+xmain:
+    itof r0, r11                 ; cr = x/20 - 0.5
+    ld   r1, [$f_inv20]
+    fmul r0, r1
+    ld   r1, [$f_half]
+    fsub r0, r1
+
+    itof r1, r10                 ; ci = y/10
+    ld   r2, [$f_inv10]
+    fmul r1, r2
+
+    mov  r8, #0
+    itof r8, r8                  ; zr = 0
+    mov  r9, #0
+    itof r9, r9                  ; zi = 0
+    mov  r12, #0                 ; iter
+
+iter:
+    mov  r13, r8
+    fmul r13, r8                 ; zr^2
+    mov  r14, r9
+    fmul r14, r9                 ; zi^2
+    mov  r5, r13
+    fadd r5, r14
+    ld   r7, [$f_four]
+    fcmp r5, r7
+    jg   out
+
+    fmul r8, r9                  ; 2 zr zi
+    ld   r7, [$f_two]
+    fmul r8, r7
+    fadd r8, r1                  ; + ci   -> new zi
+    fsub r13, r14
+    fadd r13, r0                 ; + cr   -> new zr
+    mov  r9, r8
+    mov  r8, r13
+
+    inc  r12
+    cmp  r12, #32
+    jl   iter
+
+out:
+    mov  r0, #32                 ; inside: blank
+    cmp  r12, #32
+    jge  draw
+    mov  r0, #46                 ; '.'
+    cmp  r12, #8
+    jl   draw
+    mov  r0, #43                 ; '+'
+    cmp  r12, #18
+    jl   draw
+    mov  r0, #35                 ; '#'
+draw:
+    call putc
+
+    inc  r11
+    cmp  r11, #20
+    jle  xmain
+    call newline
+
+    inc  r10
+    cmp  r10, #12
+    jle  ymain
+
+    mov  r1, #0
+    sys  0

@@ -1,0 +1,49 @@
+; libcall.ab — call into the generated library
+.data msg "hello library"
+.data nl  "\n"
+
+.func main
+    ; fnv1a32_k7(msg)
+    mov r0, $msg
+    call fnv1a32_k7
+    mov r1, r0
+    sys 9
+    mov r1, #10
+    sys 9
+
+    ; crc8_tab_3(msg)
+    mov r0, $msg
+    call crc8_tab_3
+    mov r1, r0
+    sys 9
+    mov r1, #10
+    sys 9
+
+    ; gcd_u32_5(48, 18)  -> args get offsets baked in
+    mov r0, #48
+    mov r1, #18
+    call gcd_u32_5
+    mov r1, r0
+    sys 9
+    mov r1, #10
+    sys 9
+
+    ; mix_u64_k1234(0xDEADBEEF, 0x1234)
+    mov r0, #3735928559
+    mov r1, #4660
+    call mix_u64_k1234
+    mov r1, r0
+    sys 10
+    mov r1, #10
+    sys 9
+
+    ; isqrt_u32_0(144)
+    mov r0, #144
+    call isqrt_u32_1
+    mov r1, r0
+    sys 9
+    mov r1, #10
+    sys 9
+
+    mov r1, #0
+    sys 0
